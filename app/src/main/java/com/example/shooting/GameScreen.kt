@@ -17,13 +17,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -44,7 +45,7 @@ const val ENEMY_HEIGHT = 0.065f
 fun GameScreen() {
     // 비행기 x 위치, 화면 너비 비율
     var playerX by remember { mutableStateOf(0.5f) }
-    // 경과 시간, 배경 스크롤용
+    // 경과 시간, 배경 별 이동과 생존 시간용
     var time by remember { mutableStateOf(0f) }
     // 적 이동 속도, 1초에 화면 높이의 25%
     var speed by remember { mutableStateOf(0.25f) }
@@ -65,6 +66,24 @@ fun GameScreen() {
 
     // 처치한 적 수
     var kills by remember { mutableStateOf(0) }
+
+    // 그림 불러오기, res/drawable 폴더의 파일
+    val shipImage = ImageBitmap.imageResource(R.drawable.ship_f)
+    val flameImage = ImageBitmap.imageResource(R.drawable.effect_yellow)
+    val enemyImage1 = ImageBitmap.imageResource(R.drawable.enemy_a)
+    val enemyImage2 = ImageBitmap.imageResource(R.drawable.enemy_c)
+    val enemyImage3 = ImageBitmap.imageResource(R.drawable.enemy_d)
+    val starBigImage = ImageBitmap.imageResource(R.drawable.star_small)
+    val starSmallImage = ImageBitmap.imageResource(R.drawable.star_tiny)
+
+    // 배경 별 40개, 처음 한 번만 랜덤 위치로 생성
+    val stars = remember {
+        val list = mutableListOf<Star>()
+        for (i in 0 until 40) {
+            list.add(Star(Random.nextFloat(), Random.nextFloat(), Random.nextBoolean()))
+        }
+        list
+    }
 
     // 게임 루프, 게임 오버나 일시정지 시 취소
     LaunchedEffect(isGameOver, isPaused) {
@@ -201,8 +220,6 @@ fun GameScreen() {
                     }
                 }
         ) {
-            // 기준 크기, 화면 너비의 1/5
-            val laneWidth = size.width / 5f
             // 비행기 픽셀 위치와 크기
             val x = playerX * size.width
             val y = PLAYER_Y * size.height
@@ -211,35 +228,34 @@ fun GameScreen() {
             // 배경
             drawRect(Color(0xFF05050F))
 
-            // 아래로 흐르는 가로줄
-            val gap = laneWidth * 0.6f
-            var lineY = (time * size.height * 0.12f) % gap - gap
-            while (lineY < size.height) {
-                drawLine(Color(0x2200FFFF), Offset(0f, lineY), Offset(size.width, lineY), strokeWidth = 2f)
-                lineY += gap
-            }
-
-            // 세로 격자선
-            for (i in 1..4) {
-                drawLine(Color(0x2200FFFF), Offset(laneWidth * i, 0f), Offset(laneWidth * i, size.height), strokeWidth = 2f)
+            // 배경 별, time에 따라 아래로 흐름, 큰 별이 더 빠름
+            for (star in stars) {
+                val starSize = if (star.big) size.width * 0.035f else size.width * 0.02f
+                val starSpeed = if (star.big) 0.06f else 0.03f
+                val starY = (star.y + time * starSpeed) % 1f
+                drawImage(
+                    image = if (star.big) starBigImage else starSmallImage,
+                    dstOffset = IntOffset((star.x * size.width).toInt(), (starY * size.height).toInt()),
+                    dstSize = IntSize(starSize.toInt(), starSize.toInt()),
+                    alpha = 0.5f
+                )
             }
 
             // 적 픽셀 크기
             val enemyW = ENEMY_WIDTH * size.width
             val enemyH = ENEMY_HEIGHT * size.height
 
-            // 적, 생명값에 따라 색 구분
+            // 적, 생명값에 따라 그림 구분
             for (enemy in enemies) {
-                val color = when (enemy.hp) {
-                    3 -> Color(0xFFFF2BD6)
-                    2 -> Color(0xFFFF8A00)
-                    else -> Color(0xFFFFF35C)
+                val enemyImage = when (enemy.hp) {
+                    3 -> enemyImage3
+                    2 -> enemyImage2
+                    else -> enemyImage1
                 }
-                drawRoundRect(
-                    color = color,
-                    topLeft = Offset(enemy.x * size.width - enemyW / 2f, enemy.y * size.height),
-                    size = Size(enemyW, enemyH),
-                    cornerRadius = CornerRadius(12f, 12f)
+                drawImage(
+                    image = enemyImage,
+                    dstOffset = IntOffset((enemy.x * size.width - enemyW / 2f).toInt(), (enemy.y * size.height).toInt()),
+                    dstSize = IntSize(enemyW.toInt(), enemyH.toInt())
                 )
             }
 
@@ -252,18 +268,19 @@ fun GameScreen() {
                 )
             }
 
-            // 비행기 빛
-            drawCircle(Color(0x3300F0FF), radius = radius * 1.7f, center = Offset(x, y))
+            // 엔진 불꽃, 비행기 아래
+            drawImage(
+                image = flameImage,
+                dstOffset = IntOffset((x - radius * 0.5f).toInt(), (y + radius * 0.3f).toInt()),
+                dstSize = IntSize(radius.toInt(), (radius * 1.8f).toInt())
+            )
 
-            // 비행기 몸체
-            val ship = Path().apply {
-                moveTo(x, y - radius * 1.2f)
-                lineTo(x - radius, y + radius * 0.8f)
-                lineTo(x, y + radius * 0.4f)
-                lineTo(x + radius, y + radius * 0.8f)
-                close()
-            }
-            drawPath(ship, Color(0xFF00F0FF))
+            // 비행기
+            drawImage(
+                image = shipImage,
+                dstOffset = IntOffset((x - radius * 1.3f).toInt(), (y - radius * 1.3f).toInt()),
+                dstSize = IntSize((radius * 2.6f).toInt(), (radius * 2.6f).toInt())
+            )
 
             // 플레이어 체력, 왼쪽 위 원 3개
             for (i in 0 until 3) {
