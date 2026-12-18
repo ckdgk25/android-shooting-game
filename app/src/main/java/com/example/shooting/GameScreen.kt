@@ -34,7 +34,7 @@ const val ENEMY_HEIGHT = 0.065f
 @Composable
 fun GameScreen() {
     // 비행기 x 위치, -1이면 화면 가운데
-    var playerX by remember { mutableStateOf(-1f) }
+    var playerX by remember { mutableStateOf(0.5f) }
     // 경과 시간, 배경 스크롤용
     var time by remember { mutableStateOf(0f) }
     // 적 이동 속도, 1초에 화면 높이의 25%
@@ -107,6 +107,7 @@ fun GameScreen() {
 
 
                 bullets.add(Bullet(playerX, PLAYER_Y-0.04f))
+
             }
         } finally {
             // 코루틴 취소 시 로그 출력
@@ -121,21 +122,17 @@ fun GameScreen() {
                 // 드래그 입력
                 detectDragGestures { change, dragAmount ->
                     change.consume()
-                    val laneWidth = size.width / 5f
-                    val radius = laneWidth * 0.28f
-                    val startX = if (playerX < 0f) size.width / 2f else playerX
-                    // 드래그 거리만큼 이동, 화면 밖 이동 방지
-                    playerX = (startX + dragAmount.x).coerceIn(radius, size.width - radius)
+                    // 드래그 거리를 화면 비율로 변환해 이동, 화면 밖 이동 방지
+                    playerX = (playerX + dragAmount.x / size.width).coerceIn(PLAYER_RADIUS, 1f - PLAYER_RADIUS)
                 }
             }
     ) {
         // 한 칸 폭
         val laneWidth = size.width / 5f
-        // 비행기 크기
-        val radius = laneWidth * 0.28f
-        val x = if (playerX < 0f) size.width / 2f else playerX
-        // 비행기 세로 위치
-        val y = size.height * 0.85f
+        // 비행기 픽셀 위치와 크기
+        val x = playerX * size.width
+        val y = PLAYER_Y * size.height
+        val radius = PLAYER_RADIUS * size.width
 
         // 배경
         drawRect(Color(0xFF05050F))
