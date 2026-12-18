@@ -40,6 +40,8 @@ const val PLAYER_RADIUS = 0.056f
 // 적 크기, 화면 비율
 const val ENEMY_WIDTH = 0.14f
 const val ENEMY_HEIGHT = 0.065f
+// 화면에 동시에 있을 수 있는 적 최대 수
+const val MAX_ENEMIES = 8
 
 @Composable
 fun GameScreen() {
@@ -54,7 +56,7 @@ fun GameScreen() {
     // 총알 속도, 1초에 화면 높이의 120%
     var bulletSpeed by remember { mutableStateOf(1.2f) }
     // 총알 발사 간격, 밀리초
-    var fireInterval by remember { mutableStateOf(150L) }
+    var fireInterval by remember { mutableStateOf(200L) }
     // 화면에 있는 적 목록
     val enemies = remember { mutableListOf<Enemy>() }
     // 화면에 있는 총알 목록
@@ -130,12 +132,22 @@ fun GameScreen() {
                         enemy.hp = 0
                         playerHp -= 1
                         Log.d(TAG, "[게임 루프] 플레이어 피격, 남은 체력 $playerHp")
-                        // 체력 0이면 게임 오버
-                        if (playerHp <= 0) {
-                            isGameOver = true
-                            Log.d(TAG, "[게임 루프] 게임 오버")
-                        }
                     }
+                }
+
+                // 처치하지 못하고 화면 아래로 빠져나간 적, 플레이어 체력 1 감소
+                for (enemy in enemies) {
+                    if (enemy.hp > 0 && enemy.y > 1f) {
+                        enemy.hp = 0
+                        playerHp -= 1
+                        Log.d(TAG, "[게임 루프] 적 통과, 남은 체력 $playerHp")
+                    }
+                }
+
+                // 체력 0이면 게임 오버
+                if (playerHp <= 0) {
+                    isGameOver = true
+                    Log.d(TAG, "[게임 루프] 게임 오버")
                 }
 
                 // 맞힌 총알, 화면 위로 나간 총알 삭제
@@ -160,12 +172,15 @@ fun GameScreen() {
             while (true) {
                 // 생성 간격 대기
                 delay(spawnInterval)
-                // 가로 위치 랜덤, 화면 양 끝 7%는 제외
-                val randomX = 0.07f + Random.nextFloat() * 0.86f
-                // 생명값 1~3 중 랜덤
-                val randomHp = (1..3).random()
-                // 화면 위쪽 밖에서 한 마리 생성
-                enemies.add(Enemy(randomX, -0.1f, randomHp))
+                // 적이 최대 수보다 적을 때만 생성
+                if (enemies.size < MAX_ENEMIES) {
+                    // 가로 위치 랜덤, 화면 양 끝 7%는 제외
+                    val randomX = 0.07f + Random.nextFloat() * 0.86f
+                    // 생명값 1~3 중 랜덤
+                    val randomHp = (1..3).random()
+                    // 화면 위쪽 밖에서 한 마리 생성
+                    enemies.add(Enemy(randomX, -0.1f, randomHp))
+                }
                 // Log.d(TAG, "[적 생성] 생성, 생명값 $randomHp, 현재 적 ${enemies.size}마리")
             }
         } finally {
