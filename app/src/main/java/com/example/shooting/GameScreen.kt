@@ -18,8 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,7 +52,7 @@ fun GameScreen() {
     // 경과 시간, 배경 별 이동과 생존 시간용
     var time by remember { mutableStateOf(0f) }
     // 적 이동 속도, 1초에 화면 높이의 25%
-    var speed by remember { mutableStateOf(0.25f) }
+    var speed by remember { mutableStateOf(0.4f) }
     // 적 생성 간격, 밀리초
     var spawnInterval by remember { mutableStateOf(800L) }
     // 총알 속도, 1초에 화면 높이의 120%
@@ -68,6 +70,10 @@ fun GameScreen() {
 
     // 처치한 적 수
     var kills by remember { mutableStateOf(0) }
+    // 피격 테두리 밝기, 1이면 가장 진하고 0이면 안 보임
+    var hitFlash by remember { mutableStateOf(0f) }
+    // 화면에 있는 명중 이펙트 목록
+    val effects = remember { mutableListOf<Effect>() }
 
     // 그림 불러오기, res/drawable 폴더의 파일
     val shipImage = ImageBitmap.imageResource(R.drawable.ship_f)
@@ -77,6 +83,8 @@ fun GameScreen() {
     val enemyImage3 = ImageBitmap.imageResource(R.drawable.enemy_d)
     val starBigImage = ImageBitmap.imageResource(R.drawable.star_small)
     val starSmallImage = ImageBitmap.imageResource(R.drawable.star_tiny)
+    val hitImage = ImageBitmap.imageResource(R.drawable.star_medium)
+    val killImage = ImageBitmap.imageResource(R.drawable.star_large)
 
     // 배경 별 40개, 처음 한 번만 랜덤 위치로 생성
     val stars = remember {
@@ -114,6 +122,12 @@ fun GameScreen() {
                             // 생명값 1 감소
                             enemy.hp -= 1
                             bullet.hit = true
+                            // 명중 이펙트, 처치하면 적 중심에 큰 이펙트
+                            if (enemy.hp == 0) {
+                                effects.add(Effect(enemy.x, enemy.y + ENEMY_HEIGHT / 2f, 1f, true))
+                            } else {
+                                effects.add(Effect(bullet.x, bullet.y, 1f, false))
+                            }
 
                             // 생명값 0이면 처치 수 증가
                             if (enemy.hp == 0) kills += 1
@@ -131,6 +145,8 @@ fun GameScreen() {
                         // 부딪힌 적 제거, 플레이어 체력 1 감소
                         enemy.hp = 0
                         playerHp -= 1
+                        // 화면 테두리 빨갛게
+                        hitFlash = 1f
                         Log.d(TAG, "[게임 루프] 플레이어 피격, 남은 체력 $playerHp")
                     }
                 }
@@ -140,6 +156,8 @@ fun GameScreen() {
                     if (enemy.hp > 0 && enemy.y > 1f) {
                         enemy.hp = 0
                         playerHp -= 1
+                        // 화면 테두리 빨갛게
+                        hitFlash = 1f
                         Log.d(TAG, "[게임 루프] 적 통과, 남은 체력 $playerHp")
                     }
                 }
@@ -154,6 +172,13 @@ fun GameScreen() {
                 bullets.removeAll { it.hit || it.y < -0.05f }
                 // 생명값이 0인 적, 화면 아래로 나간 적 삭제
                 enemies.removeAll { it.hp <= 0 || it.y > 1f }
+
+                // 이펙트 서서히 사라짐
+                if (hitFlash > 0f) hitFlash -= 0.04f
+                for (effect in effects) {
+                    effect.life -= 0.08f
+                }
+                effects.removeAll { it.life <= 0f }
 
                 // 경과 시간 증가
                 time += 0.016f
@@ -283,6 +308,18 @@ fun GameScreen() {
                 )
             }
 
+            // 명중 이펙트, 점점 커지면서 흐려짐
+            for (effect in effects) {
+                val baseSize = if (effect.big) size.width * 0.16f else size.width * 0.06f
+                val effectSize = baseSize * (2f - effect.life)
+                drawImage(
+                    image = if (effect.big) killImage else hitImage,
+                    dstOffset = IntOffset((effect.x * size.width - effectSize / 2f).toInt(), (effect.y * size.height - effectSize / 2f).toInt()),
+                    dstSize = IntSize(effectSize.toInt(), effectSize.toInt()),
+                    alpha = effect.life
+                )
+            }
+
             // 엔진 불꽃, 비행기 아래
             drawImage(
                 image = flameImage,
@@ -307,6 +344,20 @@ fun GameScreen() {
                     dstSize = IntSize(hpSize.toInt(), hpSize.toInt()),
                     alpha = hpAlpha
                 )
+            }
+
+            // 피격 시 화면 테두리, 바깥쪽일수록 진한 빨강
+            if (hitFlash > 0f) {
+                val border = size.width * 0.03f
+                for (i in 0 until 4) {
+                    val inset = border * i
+                    drawRect(
+                        color = Color(1f, 0.1f, 0.1f, hitFlash * (0.6f - i * 0.15f)),
+                        topLeft = Offset(inset + border / 2f, inset + border / 2f),
+                        size = Size(size.width - inset * 2f - border, size.height - inset * 2f - border),
+                        style = Stroke(width = border)
+                    )
+                }
             }
         }
 

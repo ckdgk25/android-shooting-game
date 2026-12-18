@@ -17,3 +17,9 @@ class Bullet(var x: Float, var y: Float) {
 // x, y: 처음 위치, 화면 비율
 // big: 큰 별 여부, 큰 별이 더 빠르게 흐름
 class Star(val x: Float, val y: Float, val big: Boolean)
+
+// 명중 이펙트 하나
+// x, y: 중심 위치, 화면 비율
+// life: 남은 밝기, 1에서 시작해 0이 되면 삭제
+// big: 처치 이펙트 여부
+class Effect(var x: Float, var y: Float, var life: Float, val big: Boolean)
