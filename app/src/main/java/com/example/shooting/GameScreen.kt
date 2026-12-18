@@ -73,7 +73,7 @@ fun GameScreen() {
         try {
             while (true) {
                 // 약 60프레임 간격 대기
-                delay(16)
+                delay(32)
 
                 // 적 이동
                 for (enemy in enemies) {
