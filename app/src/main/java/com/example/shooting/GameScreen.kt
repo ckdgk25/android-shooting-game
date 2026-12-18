@@ -33,20 +33,20 @@ const val ENEMY_HEIGHT = 0.065f
 
 @Composable
 fun GameScreen() {
-    // 비행기 x 위치, -1이면 화면 가운데
+    // 비행기 x 위치, 화면 너비 비율
     var playerX by remember { mutableStateOf(0.5f) }
     // 경과 시간, 배경 스크롤용
     var time by remember { mutableStateOf(0f) }
     // 적 이동 속도, 1초에 화면 높이의 25%
     var speed by remember { mutableStateOf(0.25f) }
-    // 화면에 있는 적 목록
-    val enemies = remember { mutableListOf<Enemy>() }
     // 적 생성 간격, 밀리초
     var spawnInterval by remember { mutableStateOf(800L) }
     // 총알 속도, 1초에 화면 높이의 120%
     var bulletSpeed by remember { mutableStateOf(1.2f) }
     // 총알 발사 간격, 밀리초
     var fireInterval by remember { mutableStateOf(150L) }
+    // 화면에 있는 적 목록
+    val enemies = remember { mutableListOf<Enemy>() }
     // 화면에 있는 총알 목록
     val bullets = remember { mutableListOf<Bullet>() }
 
@@ -57,18 +57,36 @@ fun GameScreen() {
             while (true) {
                 // 약 60프레임 간격 대기
                 delay(16)
+
                 // 적 이동
                 for (enemy in enemies) {
                     enemy.y += speed * 0.016f
                 }
-
                 // 총알 이동
                 for (bullet in bullets) {
                     bullet.y -= bulletSpeed * 0.016f
                 }
 
-                // 화면 아래로 나간 적 삭제
-                enemies.removeAll { it.y > 1f }
+                // 총알과 적 충돌 검사
+                for (bullet in bullets) {
+                    for (enemy in enemies) {
+                        val insideX = bullet.x > enemy.x - ENEMY_WIDTH / 2f && bullet.x < enemy.x + ENEMY_WIDTH / 2f
+                        val insideY = bullet.y > enemy.y && bullet.y < enemy.y + ENEMY_HEIGHT
+                        if (enemy.hp > 0 && insideX && insideY) {
+                            // 생명값 1 감소
+                            enemy.hp -= 1
+                            bullet.hit = true
+                            // 총알 하나는 적 하나만 맞힘
+                            break
+                        }
+                    }
+                }
+
+                // 맞힌 총알, 화면 위로 나간 총알 삭제
+                bullets.removeAll { it.hit || it.y < -0.05f }
+                // 생명값이 0인 적, 화면 아래로 나간 적 삭제
+                enemies.removeAll { it.hp <= 0 || it.y > 1f }
+
                 // 경과 시간 증가
                 time += 0.016f
             }
@@ -83,13 +101,15 @@ fun GameScreen() {
         Log.d(TAG, "[적 생성] 시작")
         try {
             while (true) {
-                // 생성 간격 2초
+                // 생성 간격 대기
                 delay(spawnInterval)
-
-                val randomPosX = 0.07f + Random.nextFloat() * 0.86f
+                // 가로 위치 랜덤, 화면 양 끝 7%는 제외
+                val randomX = 0.07f + Random.nextFloat() * 0.86f
+                // 생명값 1~3 중 랜덤
+                val randomHp = (1..3).random()
                 // 화면 위쪽 밖에서 한 마리 생성
-                enemies.add(Enemy(randomPosX, -0.1f))
-                Log.d(TAG, "[적 생성] 줄 생성, 현재 적 ${enemies.size}마리")
+                enemies.add(Enemy(randomX, -0.1f, randomHp))
+                Log.d(TAG, "[적 생성] 생성, 생명값 $randomHp, 현재 적 ${enemies.size}마리")
             }
         } finally {
             // 코루틴 취소 시 로그 출력
@@ -97,21 +117,19 @@ fun GameScreen() {
         }
     }
 
-    // 총알 생성
+    // 총알 발사
     LaunchedEffect(Unit) {
-        Log.d(TAG, "[총알 생성] 시작")
+        Log.d(TAG, "[총알 발사] 시작")
         try {
             while (true) {
-                // 생성 간격 2초
+                // 발사 간격 대기
                 delay(fireInterval)
-
-
-                bullets.add(Bullet(playerX, PLAYER_Y-0.04f))
-
+                // 비행기 앞쪽에서 한 발 생성
+                bullets.add(Bullet(playerX, PLAYER_Y - 0.04f))
             }
         } finally {
             // 코루틴 취소 시 로그 출력
-            Log.d(TAG, "[총알 생성] 취소됨")
+            Log.d(TAG, "[총알 발사] 취소됨")
         }
     }
 
@@ -127,7 +145,7 @@ fun GameScreen() {
                 }
             }
     ) {
-        // 한 칸 폭
+        // 기준 크기, 화면 너비의 1/5
         val laneWidth = size.width / 5f
         // 비행기 픽셀 위치와 크기
         val x = playerX * size.width
@@ -145,23 +163,28 @@ fun GameScreen() {
             lineY += gap
         }
 
-        // 세로 칸 구분선
+        // 세로 격자선
         for (i in 1..4) {
             drawLine(Color(0x2200FFFF), Offset(laneWidth * i, 0f), Offset(laneWidth * i, size.height), strokeWidth = 2f)
         }
 
-        // 적 크기
-        val enemySize = laneWidth * 0.7f
+        // 적 픽셀 크기
+        val enemyW = ENEMY_WIDTH * size.width
+        val enemyH = ENEMY_HEIGHT * size.height
 
-        // 적
+        // 적, 생명값에 따라 색 구분
         for (enemy in enemies) {
+            val color = when (enemy.hp) {
+                3 -> Color(0xFFFF2BD6)
+                2 -> Color(0xFFFF8A00)
+                else -> Color(0xFFFFF35C)
+            }
             drawRoundRect(
-                color = Color(0xFFFF2BD6),
-                topLeft = Offset(enemy.x * size.width - enemySize / 2f, enemy.y * size.height),
-                size = Size(enemySize, enemySize),
+                color = color,
+                topLeft = Offset(enemy.x * size.width - enemyW / 2f, enemy.y * size.height),
+                size = Size(enemyW, enemyH),
                 cornerRadius = CornerRadius(12f, 12f)
             )
-
         }
 
         // 총알
@@ -172,7 +195,6 @@ fun GameScreen() {
                 center = Offset(bullet.x * size.width, bullet.y * size.height)
             )
         }
-
 
         // 비행기 빛
         drawCircle(Color(0x3300F0FF), radius = radius * 1.7f, center = Offset(x, y))
