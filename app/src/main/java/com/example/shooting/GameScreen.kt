@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
+import kotlin.random.Random
 
 // Logcat 필터용 태그
 const val TAG = "Shooting"
@@ -32,6 +33,9 @@ fun GameScreen() {
     var speed by remember { mutableStateOf(0.25f) }
     // 화면에 있는 적 목록
     val enemies = remember { mutableListOf<Enemy>() }
+
+    // 적 생성 간격, 밀리초
+    var spawnInterval by remember { mutableStateOf(800L) }
 
     // 게임 루프
     LaunchedEffect(Unit) {
@@ -61,13 +65,11 @@ fun GameScreen() {
         try {
             while (true) {
                 // 생성 간격 2초
-                delay(2000)
-                // 약한 적 칸
-                val weakLane = (0..4).random()
-                // 5칸 한 줄 생성
-                for (lane in 0..4) {
-                    enemies.add(Enemy(lane, -0.1f, lane == weakLane))
-                }
+                delay(spawnInterval)
+
+                val randomPosX = 0.07f + Random.nextFloat() * 0.86f
+                // 화면 위쪽 밖에서 한 마리 생성
+                enemies.add(Enemy(randomPosX, -0.1f))
                 Log.d(TAG, "[적 생성] 줄 생성, 현재 적 ${enemies.size}마리")
             }
         } finally {
@@ -116,20 +118,17 @@ fun GameScreen() {
         }
 
         // 적 크기
-        val enemyPad = laneWidth * 0.08f
-        val enemyWidth = laneWidth - enemyPad * 2
-        val enemyHeight = laneWidth * 0.8f
+        val enemySize = laneWidth * 0.7f
 
         // 적
         for (enemy in enemies) {
-            // 약한 적 초록, 일반 적 분홍
-            val color = if (enemy.weak) Color(0xFF39FF14) else Color(0xFFFF2BD6)
             drawRoundRect(
-                color = color,
-                topLeft = Offset(enemy.lane * laneWidth + enemyPad, enemy.y * size.height),
-                size = Size(enemyWidth, enemyHeight),
+                color = Color(0xFFFF2BD6),
+                topLeft = Offset(enemy.x * size.width - enemySize / 2f, enemy.y * size.height),
+                size = Size(enemySize, enemySize),
                 cornerRadius = CornerRadius(12f, 12f)
             )
+
         }
 
         // 비행기 빛
