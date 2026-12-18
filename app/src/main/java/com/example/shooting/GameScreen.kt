@@ -213,7 +213,7 @@ fun GameScreen() {
 
             // 아래로 흐르는 가로줄
             val gap = laneWidth * 0.6f
-            var lineY = (time * size.height * 0.12f) % gap - gap
+            var lineY = 0f
             while (lineY < size.height) {
                 drawLine(Color(0x2200FFFF), Offset(0f, lineY), Offset(size.width, lineY), strokeWidth = 2f)
                 lineY += gap
