@@ -51,7 +51,7 @@ fun GameScreen() {
     var playerX by remember { mutableStateOf(0.5f) }
     // 경과 시간, 배경 별 이동과 생존 시간용
     var time by remember { mutableStateOf(0f) }
-    // 적 이동 속도, 1초에 화면 높이의 25%
+    // 적 이동 속도, 1초에 화면 높이의 40%
     var speed by remember { mutableStateOf(0.4f) }
     // 적 생성 간격, 밀리초
     var spawnInterval by remember { mutableStateOf(800L) }
@@ -99,18 +99,27 @@ fun GameScreen() {
     LaunchedEffect(isGameOver, isPaused) {
         if (isGameOver || isPaused) return@LaunchedEffect
         Log.d(TAG, "[게임 루프] 시작")
+        // 지난 프레임 시각, 밀리초
+        var lastMillis = System.currentTimeMillis()
         try {
             while (true) {
                 // 약 60프레임 간격 대기
                 delay(16)
 
+                // 지난 프레임부터 실제로 흐른 시간, 초
+                val now = System.currentTimeMillis()
+                val realDt = (now - lastMillis) / 1000f
+                lastMillis = now
+                // 이동에 쓸 시간, 한 번에 너무 멀리 움직여 충돌을 건너뛰지 않게 0.03초까지만
+                val dt = if (realDt > 0.03f) 0.03f else realDt
+
                 // 적 이동
                 for (enemy in enemies) {
-                    enemy.y += speed * 0.016f
+                    enemy.y += speed * dt
                 }
                 // 총알 이동
                 for (bullet in bullets) {
-                    bullet.y -= bulletSpeed * 0.016f
+                    bullet.y -= bulletSpeed * dt
                 }
 
                 // 총알과 적 충돌 검사
@@ -180,8 +189,8 @@ fun GameScreen() {
                 }
                 effects.removeAll { it.life <= 0f }
 
-                // 경과 시간 증가
-                time += 0.016f
+                // 경과 시간 증가, 실제로 흐른 시간만큼
+                time += realDt
             }
         } finally {
             // 코루틴 취소 시 로그 출력
