@@ -23,6 +23,14 @@ import kotlin.random.Random
 // Logcat 필터용 태그
 const val TAG = "Shooting"
 
+// 비행기 세로 위치
+const val PLAYER_Y = 0.85f
+// 비행기 반지름, 화면 너비 비율
+const val PLAYER_RADIUS = 0.056f
+// 적 크기, 화면 비율
+const val ENEMY_WIDTH = 0.14f
+const val ENEMY_HEIGHT = 0.065f
+
 @Composable
 fun GameScreen() {
     // 비행기 x 위치, -1이면 화면 가운데
@@ -33,9 +41,14 @@ fun GameScreen() {
     var speed by remember { mutableStateOf(0.25f) }
     // 화면에 있는 적 목록
     val enemies = remember { mutableListOf<Enemy>() }
-
     // 적 생성 간격, 밀리초
     var spawnInterval by remember { mutableStateOf(800L) }
+    // 총알 속도, 1초에 화면 높이의 120%
+    var bulletSpeed by remember { mutableStateOf(1.2f) }
+    // 총알 발사 간격, 밀리초
+    var fireInterval by remember { mutableStateOf(150L) }
+    // 화면에 있는 총알 목록
+    val bullets = remember { mutableListOf<Bullet>() }
 
     // 게임 루프
     LaunchedEffect(Unit) {
@@ -48,6 +61,12 @@ fun GameScreen() {
                 for (enemy in enemies) {
                     enemy.y += speed * 0.016f
                 }
+
+                // 총알 이동
+                for (bullet in bullets) {
+                    bullet.y -= bulletSpeed * 0.016f
+                }
+
                 // 화면 아래로 나간 적 삭제
                 enemies.removeAll { it.y > 1f }
                 // 경과 시간 증가
@@ -75,6 +94,23 @@ fun GameScreen() {
         } finally {
             // 코루틴 취소 시 로그 출력
             Log.d(TAG, "[적 생성] 취소됨")
+        }
+    }
+
+    // 총알 생성
+    LaunchedEffect(Unit) {
+        Log.d(TAG, "[총알 생성] 시작")
+        try {
+            while (true) {
+                // 생성 간격 2초
+                delay(fireInterval)
+
+
+                bullets.add(Bullet(playerX, PLAYER_Y-0.04f))
+            }
+        } finally {
+            // 코루틴 취소 시 로그 출력
+            Log.d(TAG, "[총알 생성] 취소됨")
         }
     }
 
@@ -130,6 +166,16 @@ fun GameScreen() {
             )
 
         }
+
+        // 총알
+        for (bullet in bullets) {
+            drawCircle(
+                color = Color(0xFF00F0FF),
+                radius = size.width * 0.012f,
+                center = Offset(bullet.x * size.width, bullet.y * size.height)
+            )
+        }
+
 
         // 비행기 빛
         drawCircle(Color(0x3300F0FF), radius = radius * 1.7f, center = Offset(x, y))
