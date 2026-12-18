@@ -28,6 +28,8 @@ var screen by mutableStateOf(Screen.MAIN)
 var lastKills by mutableStateOf(0)
 // 마지막 판 생존 시간, 초
 var lastTime by mutableStateOf(0)
+// 일시정지 여부, 앱이 뒤로 갈 때도 사용
+var isPaused by mutableStateOf(false)
 
 // 앱 전체 화면 관리
 @Composable
@@ -51,7 +53,10 @@ fun MainScreen() {
         Spacer(Modifier.height(16.dp))
         Text("화면을 좌우로 끌어서 이동", color = Color.White, fontSize = 16.sp)
         Spacer(Modifier.height(40.dp))
-        Button(onClick = { screen = Screen.GAME }) {
+        Button(onClick = {
+            isPaused = false
+            screen = Screen.GAME
+        }) {
             Text("시작", fontSize = 20.sp)
         }
     }
@@ -70,7 +75,10 @@ fun ResultScreen() {
         Text("처치한 적 ${lastKills}마리", color = Color.White, fontSize = 20.sp)
         Text("생존 시간 ${lastTime}초", color = Color.White, fontSize = 20.sp)
         Spacer(Modifier.height(40.dp))
-        Button(onClick = { screen = Screen.GAME }) {
+        Button(onClick = {
+            isPaused = false
+            screen = Screen.GAME
+        }) {
             Text("다시 하기", fontSize = 18.sp)
         }
         Spacer(Modifier.height(12.dp))

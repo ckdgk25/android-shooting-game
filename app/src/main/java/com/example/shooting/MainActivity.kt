@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import android.util.Log
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,6 +26,15 @@ class MainActivity : ComponentActivity() {
             ) {
                 ShootingApp()
             }
+        }
+    }
+
+    // 앱이 화면에서 사라질 때 자동 일시정지
+    override fun onPause() {
+        super.onPause()
+        if (screen == Screen.GAME) {
+            isPaused = true
+            Log.d(TAG, "[일시정지] 앱 백그라운드 전환으로 일시정지")
         }
     }
 }

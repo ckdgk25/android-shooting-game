@@ -5,7 +5,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -62,9 +66,9 @@ fun GameScreen() {
     // 처치한 적 수
     var kills by remember { mutableStateOf(0) }
 
-    // 게임 루프, 게임 오버 시 취소
-    LaunchedEffect(isGameOver) {
-        if (isGameOver) return@LaunchedEffect
+    // 게임 루프, 게임 오버나 일시정지 시 취소
+    LaunchedEffect(isGameOver, isPaused) {
+        if (isGameOver || isPaused) return@LaunchedEffect
         Log.d(TAG, "[게임 루프] 시작")
         try {
             while (true) {
@@ -129,9 +133,9 @@ fun GameScreen() {
         }
     }
 
-    // 적 생성, 게임 오버 시 취소
-    LaunchedEffect(isGameOver) {
-        if (isGameOver) return@LaunchedEffect
+    // 적 생성, 게임 오버나 일시정지 시 취소
+    LaunchedEffect(isGameOver, isPaused) {
+        if (isGameOver || isPaused) return@LaunchedEffect
         Log.d(TAG, "[적 생성] 시작")
         try {
             while (true) {
@@ -143,7 +147,7 @@ fun GameScreen() {
                 val randomHp = (1..3).random()
                 // 화면 위쪽 밖에서 한 마리 생성
                 enemies.add(Enemy(randomX, -0.1f, randomHp))
-               // Log.d(TAG, "[적 생성] 생성, 생명값 $randomHp, 현재 적 ${enemies.size}마리")
+                // Log.d(TAG, "[적 생성] 생성, 생명값 $randomHp, 현재 적 ${enemies.size}마리")
             }
         } finally {
             // 코루틴 취소 시 로그 출력
@@ -151,9 +155,9 @@ fun GameScreen() {
         }
     }
 
-    // 총알 발사, 게임 오버 시 취소
-    LaunchedEffect(isGameOver) {
-        if (isGameOver) return@LaunchedEffect
+    // 총알 발사, 게임 오버나 일시정지 시 취소
+    LaunchedEffect(isGameOver, isPaused) {
+        if (isGameOver || isPaused) return@LaunchedEffect
         Log.d(TAG, "[총알 발사] 시작")
         try {
             while (true) {
@@ -189,8 +193,8 @@ fun GameScreen() {
                     // 드래그 입력
                     detectDragGestures { change, dragAmount ->
                         change.consume()
-                        // 게임 오버 후 이동 금지
-                        if (!isGameOver) {
+                        // 게임 오버, 일시정지 중 이동 금지
+                        if (!isGameOver && !isPaused) {
                             // 드래그 거리를 화면 비율로 변환해 이동, 화면 밖 이동 방지
                             playerX = (playerX + dragAmount.x / size.width).coerceIn(PLAYER_RADIUS, 1f - PLAYER_RADIUS)
                         }
@@ -276,6 +280,43 @@ fun GameScreen() {
                 fontSize = 40.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.align(Alignment.Center)
+            )
+        }
+
+        // 일시정지 버튼, 오른쪽 위
+        if (!isGameOver && !isPaused) {
+            TextButton(
+                onClick = {
+                    isPaused = true
+                    Log.d(TAG, "[일시정지] 버튼으로 일시정지")
+                },
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+            ) {
+                Text("II", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        // 일시정지 창
+        if (isPaused && !isGameOver) {
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text("일시정지") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        isPaused = false
+                        Log.d(TAG, "[일시정지] 계속")
+                    }) {
+                        Text("계속")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        isPaused = false
+                        screen = Screen.MAIN
+                    }) {
+                        Text("메인 화면")
+                    }
+                }
             )
         }
     }
