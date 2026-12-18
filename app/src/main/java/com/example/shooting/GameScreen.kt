@@ -59,6 +59,9 @@ fun GameScreen() {
     // 게임 오버 여부
     var isGameOver by remember { mutableStateOf(false) }
 
+    // 처치한 적 수
+    var kills by remember { mutableStateOf(0) }
+
     // 게임 루프, 게임 오버 시 취소
     LaunchedEffect(isGameOver) {
         if (isGameOver) return@LaunchedEffect
@@ -86,6 +89,9 @@ fun GameScreen() {
                             // 생명값 1 감소
                             enemy.hp -= 1
                             bullet.hit = true
+
+                            // 생명값 0이면 처치 수 증가
+                            if (enemy.hp == 0) kills += 1
                             // 총알 하나는 적 하나만 맞힘
                             break
                         }
@@ -137,7 +143,7 @@ fun GameScreen() {
                 val randomHp = (1..3).random()
                 // 화면 위쪽 밖에서 한 마리 생성
                 enemies.add(Enemy(randomX, -0.1f, randomHp))
-                Log.d(TAG, "[적 생성] 생성, 생명값 $randomHp, 현재 적 ${enemies.size}마리")
+               // Log.d(TAG, "[적 생성] 생성, 생명값 $randomHp, 현재 적 ${enemies.size}마리")
             }
         } finally {
             // 코루틴 취소 시 로그 출력
@@ -160,6 +166,19 @@ fun GameScreen() {
             // 코루틴 취소 시 로그 출력
             Log.d(TAG, "[총알 발사] 취소됨")
         }
+    }
+
+    // 게임 오버 후 결과 화면 전환
+    LaunchedEffect(isGameOver) {
+        if (!isGameOver) return@LaunchedEffect
+        Log.d(TAG, "[결과 화면 전환] 시작")
+        // GAME OVER 글자 표시 시간
+        delay(1500)
+        Log.d(TAG, "[결과 화면 전환] 정상 종료")
+        // 결과 저장 후 결과 화면으로 전환
+        lastKills = kills
+        lastTime = time.toInt()
+        screen = Screen.RESULT
     }
 
     Box(modifier = Modifier.fillMaxSize()) {

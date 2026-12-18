@@ -16,14 +16,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            // statusBarsPadding(교재 5.4.1): 위쪽 상태 표시줄에 게임 화면이 가리지 않게 한다.
+            // 상태 표시줄 영역 제외
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color(0xFF05050F))
                     .statusBarsPadding()
             ) {
-                GameScreen()
+                ShootingApp()
             }
         }
     }
