@@ -297,10 +297,16 @@ fun GameScreen() {
                 dstSize = IntSize((radius * 2.6f).toInt(), (radius * 2.6f).toInt())
             )
 
-            // 플레이어 체력, 왼쪽 위 원 3개
+            // 플레이어 체력, 왼쪽 위 비행기 그림 3개, 잃은 체력은 흐리게
+            val hpSize = size.width * 0.07f
             for (i in 0 until 3) {
-                val hpColor = if (i < playerHp) Color(0xFFFF2B2B) else Color(0x33FFFFFF)
-                drawCircle(hpColor, radius = size.width * 0.02f, center = Offset(size.width * (0.06f + i * 0.06f), size.width * 0.06f))
+                val hpAlpha = if (i < playerHp) 1f else 0.2f
+                drawImage(
+                    image = shipImage,
+                    dstOffset = IntOffset((size.width * 0.03f + i * hpSize).toInt(), (size.width * 0.03f).toInt()),
+                    dstSize = IntSize(hpSize.toInt(), hpSize.toInt()),
+                    alpha = hpAlpha
+                )
             }
         }
 

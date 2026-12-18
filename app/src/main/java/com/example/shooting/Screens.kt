@@ -1,10 +1,12 @@
 package com.example.shooting
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -15,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +52,13 @@ fun MainScreen() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        // 비행기 그림
+        Image(
+            painter = painterResource(R.drawable.ship_f),
+            contentDescription = "비행기",
+            modifier = Modifier.size(120.dp)
+        )
+        Spacer(Modifier.height(24.dp))
         Text("SHOOTING", color = Color(0xFF00F0FF), fontSize = 48.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         Text("화면을 좌우로 끌어서 이동", color = Color.White, fontSize = 16.sp)
